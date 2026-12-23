@@ -12,41 +12,17 @@ const initialStudents = [
 ];
 
 const roomPhotos = [
-  {
-    number: "101",
-    capacity: 3,
-    image: "https://images.unsplash.com/photo-1616594039964-ae9021a400a0?w=900",
-  },
-  {
-    number: "102",
-    capacity: 3,
-    image: "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=900",
-  },
-  {
-    number: "103",
-    capacity: 2,
-    image: "https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=900",
-  },
-  {
-    number: "104",
-    capacity: 3,
-    image: "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=900",
-  },
-  {
-    number: "105",
-    capacity: 2,
-    image: "https://images.unsplash.com/photo-1617104678098-de229db51175?w=900",
-  },
-  {
-    number: "106",
-    capacity: 3,
-    image: "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?w=900",
-  },
+  { number: "101", capacity: 3, image: "https://images.unsplash.com/photo-1616594039964-ae9021a400a0?w=900" },
+  { number: "102", capacity: 3, image: "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=900" },
+  { number: "103", capacity: 2, image: "https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=900" },
+  { number: "104", capacity: 3, image: "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=900" },
+  { number: "105", capacity: 2, image: "https://images.unsplash.com/photo-1617104678098-de229db51175?w=900" },
+  { number: "106", capacity: 3, image: "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?w=900" },
 ];
 
 const weeklyMenu = {
   Tiffin: {
-    icon: "🍽️",
+    icon: "🥞",
     days: [
       ["Monday", "Idli, Sambar, Chutney"],
       ["Tuesday", "Plain Dosa, Chutney"],
@@ -118,6 +94,16 @@ const facilities = [
   },
 ];
 
+const menuItems = [
+  { name: "Overview", icon: "▦" },
+  { name: "Students", icon: "♙" },
+  { name: "Rooms", icon: "⌂" },
+  { name: "Fee Management", icon: "₹" },
+  { name: "Food Menu", icon: "☷" },
+  { name: "Facilities", icon: "✧" },
+  { name: "Settings", icon: "⚙" },
+];
+
 function getStatus(student) {
   if (student.paid >= student.fee) return "Paid";
   if (student.paid > 0) return "Partial";
@@ -125,9 +111,9 @@ function getStatus(student) {
 }
 
 function App() {
+  const [started, setStarted] = useState(false);
   const [students, setStudents] = useState(initialStudents);
   const [activePage, setActivePage] = useState("Overview");
-  const [role, setRole] = useState("Admin");
   const [showAddForm, setShowAddForm] = useState(false);
   const [expandedMeal, setExpandedMeal] = useState("Tiffin");
   const [menuData, setMenuData] = useState(() =>
@@ -139,7 +125,6 @@ function App() {
     )
   );
   const [editingMenu, setEditingMenu] = useState(false);
-  const [selectedStudentId, setSelectedStudentId] = useState(initialStudents[0]?.id ?? "");
   const [newStudent, setNewStudent] = useState({
     name: "",
     room: "101",
@@ -159,9 +144,13 @@ function App() {
   const roomCount = (room) =>
     students.filter((s) => s.room === room).length;
 
-  // Only rooms with at least one vacant bed appear in the Add Student form.
   const availableRooms = roomPhotos.filter(
     (room) => roomCount(room.number) < room.capacity
+  );
+
+  const availableBeds = roomPhotos.reduce(
+    (sum, room) => sum + Math.max(0, room.capacity - roomCount(room.number)),
+    0
   );
 
   const updateStudent = (id, changes) => {
@@ -172,16 +161,14 @@ function App() {
     );
   };
 
-  const selectedStudent = students.find((student) => student.id === Number(selectedStudentId)) || students[0];
-
   const deleteStudent = (student) => {
-    const confirmed = window.confirm(`Delete ${student.name}'s record? This will also update room occupancy and fee totals.`);
+    const confirmed = window.confirm(
+      `Delete ${student.name}'s record? This will also update room occupancy and fee totals.`
+    );
     if (!confirmed) return;
-    setStudents((current) => current.filter((item) => item.id !== student.id));
-    if (Number(selectedStudentId) === student.id) {
-      const nextStudent = students.find((item) => item.id !== student.id);
-      setSelectedStudentId(nextStudent ? String(nextStudent.id) : "");
-    }
+    setStudents((current) =>
+      current.filter((item) => item.id !== student.id)
+    );
   };
 
   const updateMenuDish = (meal, dayIndex, dishes) => {
@@ -205,16 +192,18 @@ function App() {
     }
 
     if (availableRooms.length === 0) {
-      alert("No vacant beds are available. Please check room occupancy.");
+      alert("No vacant beds are available.");
       return;
     }
 
     const selectedRoom = roomPhotos.find(
       (room) => room.number === newStudent.room
     );
-    const occupiedInSelectedRoom = roomCount(newStudent.room);
 
-    if (!selectedRoom || occupiedInSelectedRoom >= selectedRoom.capacity) {
+    if (
+      !selectedRoom ||
+      roomCount(newStudent.room) >= selectedRoom.capacity
+    ) {
       alert("This room is full. Please select an available room.");
       return;
     }
@@ -246,6 +235,7 @@ function App() {
       phone: "",
       fee: "5000",
     });
+
     setShowAddForm(false);
   };
 
@@ -253,13 +243,47 @@ function App() {
     updateStudent(student.id, { paid: student.fee });
   };
 
-  const menuItems =
-    role === "Admin"
-      ? ["Overview", "Students", "Rooms", "Fee Management", "Food Menu", "Facilities", "Settings"]
-      : ["My Dashboard", "My Fees", "Food Menu", "Facilities"];
+  const openAddForm = () => {
+    const firstAvailableRoom = roomPhotos.find(
+      (room) => roomCount(room.number) < room.capacity
+    );
 
-  const pageTitle =
-    activePage === "My Dashboard" ? "Student Dashboard" : activePage;
+    setNewStudent((current) => ({
+      ...current,
+      room: firstAvailableRoom?.number || "",
+    }));
+
+    setShowAddForm(true);
+  };
+
+  if (!started) {
+    return (
+      <div className="welcome-screen">
+        <div className="welcome-doodle doodle-one">✿</div>
+        <div className="welcome-doodle doodle-two">♡</div>
+        <div className="welcome-doodle doodle-three">✦</div>
+        <div className="welcome-doodle doodle-four">☁</div>
+        <div className="welcome-doodle doodle-five">✧</div>
+
+        <div className="welcome-card">
+          <div className="welcome-logo">M</div>
+          <span className="welcome-label">A LITTLE SPACE, A LOT OF CARE</span>
+          <h1>Hi Karthik! <span>♡</span></h1>
+          <h2>Welcome to MSR Women's PG</h2>
+          <p>
+            Your little space to manage everything beautifully.
+          </p>
+          <button
+            className="start-button"
+            onClick={() => setStarted(true)}
+          >
+            Let's get started <span>→</span>
+          </button>
+          <div className="welcome-bottom">Made with care · MSR Women's PG</div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="app">
@@ -272,95 +296,76 @@ function App() {
           </div>
         </div>
 
-        <div className="side-label">MAIN MENU</div>
+        <div className="side-label">YOUR WORKSPACE ✿</div>
 
         <nav className="nav-menu">
           {menuItems.map((item) => (
             <button
-              key={item}
-              className={`nav-item ${activePage === item ? "active" : ""}`}
-              onClick={() => setActivePage(item)}
+              key={item.name}
+              className={`nav-item ${
+                activePage === item.name ? "active" : ""
+              }`}
+              onClick={() => setActivePage(item.name)}
             >
-              <span className="nav-symbol">
-                {{
-                  Overview: "▦",
-                  Students: "♙",
-                  Rooms: "⌂",
-                  "Fee Management": "₹",
-                  "Food Menu": "☷",
-                  Facilities: "✧",
-                  Settings: "⚙",
-                  "My Dashboard": "▦",
-                  "My Fees": "₹",
-                }[item]}
-              </span>
-              {item}
+              <span className="nav-symbol">{item.icon}</span>
+              {item.name}
             </button>
           ))}
         </nav>
 
         <div className="sidebar-bottom">
           <div className="help-card">
-            <div className="help-icon">✦</div>
-            <strong>Need assistance?</strong>
-            <p>Contact PG management for help.</p>
+            <div className="help-icon">♡ ✦</div>
+            <strong>You're doing great!</strong>
+            <p>One little step at a time. Keep your PG running smoothly.</p>
           </div>
-          <div className="sidebar-footer">© 2026 MSR Women's PG</div>
+          <div className="sidebar-footer">
+            © 2026 MSR Women's PG
+          </div>
         </div>
       </aside>
 
       <main className="main-content">
         <header className="topbar">
           <div>
-            <div className="top-eyebrow">MSR WOMEN'S PG / MANAGEMENT</div>
-            <h1>{pageTitle}</h1>
+            <div className="top-eyebrow">
+              MSR WOMEN'S PG / OWNER SPACE
+            </div>
+            <h1>{activePage}</h1>
           </div>
 
-          <div className="top-actions">
-            <select
-              className="role-select"
-              value={role}
-              onChange={(e) => {
-                const nextRole = e.target.value;
-                setRole(nextRole);
-                setActivePage(nextRole === "Admin" ? "Overview" : "My Dashboard");
-              }}
-            >
-              <option value="Admin">Admin View</option>
-              <option value="Student">Student View</option>
-            </select>
-
-            <div className="owner-profile">
-              <div className="owner-avatar">K</div>
-              <div>
-                <strong>{role === "Admin" ? "Karthik" : "Student"}</strong>
-                <span>{role === "Admin" ? "PG Owner" : "Resident"}</span>
-              </div>
+          <div className="owner-profile">
+            <div className="owner-avatar">K</div>
+            <div>
+              <strong>Karthik</strong>
+              <span>PG Owner ♡</span>
             </div>
           </div>
         </header>
 
-        {activePage === "Overview" && role === "Admin" && (
+        {activePage === "Overview" && (
           <section className="page-section">
             <div className="welcome-banner">
-              <div>
-                <span className="banner-small">WELCOME BACK, KARTHIK</span>
+              <div className="banner-decoration-left">✿</div>
+              <div className="banner-content">
+                <span className="banner-small">A LOVELY DAY TO YOU, KARTHIK ♡</span>
                 <h2>Manage your PG with ease.</h2>
                 <p>Here's what's happening at MSR Women's PG today.</p>
               </div>
-              <div className="banner-decoration">⌂</div>
+              <div className="banner-decoration">☁</div>
+              <div className="banner-sparkle">✦</div>
             </div>
 
             <div className="section-heading">
               <div>
-                <h2>Overview</h2>
-                <p>A quick summary of your PG management.</p>
+                <h2>Your PG at a glance ✿</h2>
+                <p>A little overview of your management space.</p>
               </div>
             </div>
 
             <div className="stats-grid">
               <StatCard icon="♙" label="Total Students" value={totalStudents} color="green" />
-              <StatCard icon="✓" label="Fees Paid" value={paidCount} color="pink" />
+              <StatCard icon="♡" label="Fees Paid" value={paidCount} color="pink" />
               <StatCard icon="◷" label="Pending Payments" value={pendingCount} color="orange" />
               <StatCard icon="₹" label="Total Collection" value={`₹${totalCollected.toLocaleString("en-IN")}`} color="purple" />
             </div>
@@ -370,9 +375,12 @@ function App() {
                 <div className="panel-heading">
                   <div>
                     <h3>Recent Students</h3>
-                    <p>Latest resident details</p>
+                    <p>Your latest resident details</p>
                   </div>
-                  <button className="text-button" onClick={() => setActivePage("Students")}>
+                  <button
+                    className="text-button"
+                    onClick={() => setActivePage("Students")}
+                  >
                     View all →
                   </button>
                 </div>
@@ -383,11 +391,13 @@ function App() {
                 <div className="panel-heading">
                   <div>
                     <h3>Fee Summary</h3>
-                    <p>Current payment overview</p>
+                    <p>Your payment overview</p>
                   </div>
                   <span className="summary-icon">₹</span>
                 </div>
-                <div className="summary-amount">₹{totalCollected.toLocaleString("en-IN")}</div>
+                <div className="summary-amount">
+                  ₹{totalCollected.toLocaleString("en-IN")}
+                </div>
                 <span className="muted-text">Total collected</span>
                 <div className="summary-line">
                   <span>Pending amount</span>
@@ -397,55 +407,63 @@ function App() {
                   <span>Paid students</span>
                   <strong>{paidCount} / {totalStudents}</strong>
                 </div>
-                <button className="primary-button full-button" onClick={() => setActivePage("Fee Management")}>
-                  Manage Fees
+                <button
+                  className="primary-button full-button"
+                  onClick={() => setActivePage("Fee Management")}
+                >
+                  Manage Fees →
                 </button>
               </div>
+            </div>
+
+            <div className="quick-note">
+              <span>🌷</span>
+              <div>
+                <strong>A little reminder</strong>
+                <p>You have {availableBeds} vacant beds across your rooms.</p>
+              </div>
+              <button
+                className="text-button"
+                onClick={() => setActivePage("Rooms")}
+              >
+                View rooms →
+              </button>
             </div>
           </section>
         )}
 
-        {activePage === "Students" && role === "Admin" && (
+        {activePage === "Students" && (
           <section className="page-section">
             <div className="section-heading">
               <div>
                 <h2>Student Management</h2>
                 <p>Manage resident information and room allocation.</p>
               </div>
-              <button
-                className="primary-button"
-                onClick={() => {
-                  const firstAvailableRoom = roomPhotos.find(
-                    (room) => roomCount(room.number) < room.capacity
-                  );
-                  setNewStudent((current) => ({
-                    ...current,
-                    room: firstAvailableRoom?.number || "",
-                  }));
-                  setShowAddForm(true);
-                }}
-              >
+              <button className="primary-button" onClick={openAddForm}>
                 + Add Student
               </button>
             </div>
+
             <div className="stats-grid small-stats">
               <StatCard icon="♙" label="Total Students" value={totalStudents} color="green" />
-              <StatCard icon="✓" label="Paid" value={paidCount} color="pink" />
+              <StatCard icon="♡" label="Paid" value={paidCount} color="pink" />
               <StatCard icon="◷" label="Pending / Partial" value={pendingCount} color="orange" />
             </div>
+
             <div className="panel">
               <div className="panel-heading">
                 <div>
                   <h3>Student Details</h3>
                   <p>All registered residents</p>
                 </div>
+                <span className="soft-tag">{totalStudents} residents</span>
               </div>
               <StudentTable students={students} onDelete={deleteStudent} />
             </div>
           </section>
         )}
 
-        {activePage === "Rooms" && role === "Admin" && (
+        {activePage === "Rooms" && (
           <section className="page-section">
             <div className="section-heading">
               <div>
@@ -453,15 +471,18 @@ function App() {
                 <p>Room availability and current residents.</p>
               </div>
             </div>
+
             <div className="stats-grid small-stats">
               <StatCard icon="⌂" label="Total Rooms" value={roomPhotos.length} color="green" />
               <StatCard icon="♙" label="Occupied Beds" value={totalStudents} color="pink" />
-              <StatCard icon="✓" label="Available Beds" value={roomPhotos.reduce((sum, room) => sum + Math.max(0, room.capacity - roomCount(room.number)), 0)} color="orange" />
+              <StatCard icon="✿" label="Available Beds" value={availableBeds} color="orange" />
             </div>
+
             <div className="photo-grid room-grid">
               {roomPhotos.map((room) => {
                 const occupied = roomCount(room.number);
                 const available = Math.max(0, room.capacity - occupied);
+
                 return (
                   <article className="photo-card room-card" key={room.number}>
                     <img src={room.image} alt={`Shared PG room ${room.number}`} />
@@ -480,7 +501,10 @@ function App() {
                         <div style={{ width: `${Math.min(100, (occupied / room.capacity) * 100)}%` }} />
                       </div>
                       <p className="room-residents">
-                        {students.filter((s) => s.room === room.number).map((s) => s.name).join(", ") || "No students assigned"}
+                        {students
+                          .filter((s) => s.room === room.number)
+                          .map((s) => s.name)
+                          .join(", ") || "No students assigned"}
                       </p>
                     </div>
                   </article>
@@ -490,7 +514,7 @@ function App() {
           </section>
         )}
 
-        {activePage === "Fee Management" && role === "Admin" && (
+        {activePage === "Fee Management" && (
           <section className="page-section">
             <div className="section-heading">
               <div>
@@ -498,12 +522,14 @@ function App() {
                 <p>Track monthly fees and payment status.</p>
               </div>
             </div>
+
             <div className="stats-grid">
               <StatCard icon="₹" label="Collected Amount" value={`₹${totalCollected.toLocaleString("en-IN")}`} color="green" />
               <StatCard icon="◷" label="Pending Amount" value={`₹${totalPending.toLocaleString("en-IN")}`} color="orange" />
-              <StatCard icon="✓" label="Fully Paid" value={paidCount} color="pink" />
+              <StatCard icon="♡" label="Fully Paid" value={paidCount} color="pink" />
               <StatCard icon="♙" label="Students" value={totalStudents} color="purple" />
             </div>
+
             <div className="panel">
               <div className="panel-heading">
                 <div>
@@ -511,6 +537,7 @@ function App() {
                   <p>Update each student's payment status.</p>
                 </div>
               </div>
+
               <div className="table-wrap">
                 <table>
                   <thead>
@@ -535,15 +562,25 @@ function App() {
                         <td><StatusBadge status={getStatus(student)} /></td>
                         <td>
                           {getStatus(student) === "Paid" ? (
-                            <span className="paid-label">Completed</span>
+                            <span className="paid-label">Completed ✓</span>
                           ) : (
-                            <button className="small-action" onClick={() => markPaid(student)}>
+                            <button
+                              className="small-action"
+                              onClick={() => markPaid(student)}
+                            >
                               Mark Paid
                             </button>
                           )}
                         </td>
                       </tr>
                     ))}
+                    {students.length === 0 && (
+                      <tr>
+                        <td colSpan="7" className="empty-state">
+                          No student records available.
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -556,29 +593,39 @@ function App() {
             <div className="section-heading">
               <div>
                 <h2>Food Menu</h2>
-                <p>Check the weekly meal schedule at MSR Women's PG.</p>
+                <p>Manage the weekly meal schedule at MSR Women's PG.</p>
               </div>
               <div className="menu-heading-actions">
-                <span className="sample-label">Sample Weekly Menu</span>
-                {role === "Admin" && !editingMenu && (
-                  <button className="primary-button" onClick={() => setEditingMenu(true)}>Edit Menu</button>
+                <span className="sample-label">Weekly Menu ✿</span>
+                {!editingMenu && (
+                  <button
+                    className="primary-button"
+                    onClick={() => setEditingMenu(true)}
+                  >
+                    Edit Menu
+                  </button>
                 )}
               </div>
             </div>
+
             <div className="food-intro">
               <div>
-                <span className="banner-small">GOOD FOOD, GOOD DAYS</span>
+                <span className="banner-small">GOOD FOOD, GOOD DAYS ♡</span>
                 <h2>Fresh meals, every day.</h2>
                 <p>Tap a meal below to view the menu from Monday to Sunday.</p>
               </div>
               <div className="food-intro-icon">🍲</div>
             </div>
 
-            {editingMenu && role === "Admin" && (
+            {editingMenu && (
               <div className="panel menu-editor">
                 <div className="panel-heading">
-                  <div><h3>Edit Weekly Menu</h3><p>Update the dishes for each day. Changes appear in Student View too.</p></div>
+                  <div>
+                    <h3>Edit Weekly Menu</h3>
+                    <p>Update the dishes for each day.</p>
+                  </div>
                 </div>
+
                 {Object.entries(menuData).map(([meal, data]) => (
                   <div className="menu-edit-meal" key={meal}>
                     <h4>{data.icon} {meal}</h4>
@@ -589,7 +636,9 @@ function App() {
                           <input
                             className="menu-edit-input"
                             value={dishes}
-                            onChange={(e) => updateMenuDish(meal, index, e.target.value)}
+                            onChange={(e) =>
+                              updateMenuDish(meal, index, e.target.value)
+                            }
                             placeholder={`Enter ${day} ${meal.toLowerCase()}`}
                           />
                         </label>
@@ -597,23 +646,51 @@ function App() {
                     </div>
                   </div>
                 ))}
+
                 <div className="editor-actions">
-                  <button className="secondary-button" onClick={() => {
-                    setMenuData(Object.fromEntries(Object.entries(weeklyMenu).map(([meal, data]) => [meal, { ...data, days: data.days.map(([day, dishes]) => [day, dishes]) }])));
-                    setEditingMenu(false);
-                  }}>Reset & Cancel</button>
-                  <button className="primary-button" onClick={() => setEditingMenu(false)}>Save Menu</button>
+                  <button
+                    className="secondary-button"
+                    onClick={() => {
+                      setMenuData(
+                        Object.fromEntries(
+                          Object.entries(weeklyMenu).map(([meal, data]) => [
+                            meal,
+                            {
+                              ...data,
+                              days: data.days.map(([day, dishes]) => [day, dishes]),
+                            },
+                          ])
+                        )
+                      );
+                      setEditingMenu(false);
+                    }}
+                  >
+                    Reset & Cancel
+                  </button>
+                  <button
+                    className="primary-button"
+                    onClick={() => setEditingMenu(false)}
+                  >
+                    Save Menu
+                  </button>
                 </div>
-                <p className="menu-note">Menu edits are temporary and will reset when the page is refreshed.</p>
+                <p className="menu-note">
+                  Menu edits are temporary and reset when the page is refreshed.
+                </p>
               </div>
             )}
 
             <div className="meal-list">
               {Object.entries(menuData).map(([meal, data]) => (
-                <div className={`meal-card ${expandedMeal === meal ? "meal-open" : ""}`} key={meal}>
+                <div
+                  className={`meal-card ${expandedMeal === meal ? "meal-open" : ""}`}
+                  key={meal}
+                >
                   <button
                     className="meal-toggle"
-                    onClick={() => setExpandedMeal(expandedMeal === meal ? "" : meal)}
+                    onClick={() =>
+                      setExpandedMeal(expandedMeal === meal ? "" : meal)
+                    }
                     aria-expanded={expandedMeal === meal}
                   >
                     <span className="meal-icon">{data.icon}</span>
@@ -621,8 +698,11 @@ function App() {
                       <strong>{meal}</strong>
                       <small>Weekly schedule · 7 days</small>
                     </span>
-                    <span className="meal-chevron">{expandedMeal === meal ? "−" : "+"}</span>
+                    <span className="meal-chevron">
+                      {expandedMeal === meal ? "−" : "+"}
+                    </span>
                   </button>
+
                   {expandedMeal === meal && (
                     <div className="weekly-days">
                       {data.days.map(([day, dishes]) => (
@@ -636,7 +716,10 @@ function App() {
                 </div>
               ))}
             </div>
-            <p className="menu-note">* This is a sample menu for demonstration. Actual meals may vary.</p>
+
+            <p className="menu-note">
+              * This is a sample menu for demonstration. Actual meals may vary.
+            </p>
           </section>
         )}
 
@@ -648,6 +731,7 @@ function App() {
                 <p>Comforts and amenities available at the PG.</p>
               </div>
             </div>
+
             <div className="photo-grid">
               {facilities.map((facility) => (
                 <article className="photo-card" key={facility.name}>
@@ -662,7 +746,7 @@ function App() {
           </section>
         )}
 
-        {activePage === "Settings" && role === "Admin" && (
+        {activePage === "Settings" && (
           <section className="page-section">
             <div className="section-heading">
               <div>
@@ -670,74 +754,43 @@ function App() {
                 <p>PG information and management details.</p>
               </div>
             </div>
+
             <div className="panel settings-panel">
-              <div className="settings-row"><span>PG Name</span><strong>MSR Women's PG</strong></div>
-              <div className="settings-row"><span>Owner Name</span><strong>Karthik</strong></div>
-              <div className="settings-row"><span>Website Type</span><strong>Management Demo</strong></div>
-              <div className="settings-row"><span>Student Records</span><strong>{totalStudents} sample records</strong></div>
-              <div className="settings-row"><span>Monthly Fee Example</span><strong>₹5,000</strong></div>
+              <div className="settings-row">
+                <span>PG Name</span>
+                <strong>MSR Women's PG</strong>
+              </div>
+              <div className="settings-row">
+                <span>Owner Name</span>
+                <strong>Karthik</strong>
+              </div>
+              <div className="settings-row">
+                <span>Website Type</span>
+                <strong>Owner Management Demo</strong>
+              </div>
+              <div className="settings-row">
+                <span>Student Records</span>
+                <strong>{totalStudents} sample records</strong>
+              </div>
+              <div className="settings-row">
+                <span>Monthly Fee Example</span>
+                <strong>₹5,000</strong>
+              </div>
+              <div className="settings-row">
+                <span>Available Beds</span>
+                <strong>{availableBeds}</strong>
+              </div>
             </div>
-            <p className="menu-note">This is a demonstration website. Information is stored temporarily in the browser session.</p>
-          </section>
-        )}
 
-        {activePage === "My Dashboard" && role === "Student" && (
-          <section className="page-section">
-            <div className="welcome-banner">
-              <div>
-                <span className="banner-small">RESIDENT PORTAL</span>
-                <h2>Welcome to MSR Women's PG</h2>
-                <p>View your stay information and meal schedule.</p>
-              </div>
-              <div className="banner-decoration">⌂</div>
-            </div>
-            <div className="stats-grid">
-              <StatCard icon="♙" label="Registered Students" value={totalStudents} color="green" />
-              <StatCard icon="⌂" label="Available Rooms" value={roomPhotos.length} color="pink" />
-            </div>
-            <div className="panel">
-              <div className="panel-heading">
-                <div><h3>Resident Information</h3><p>Select a demo resident to preview their account.</p></div>
-              </div>
-              {students.length > 0 ? (
-                <>
-                  <label className="student-select-label" htmlFor="resident-select">Choose student</label>
-                  <select id="resident-select" className="student-select" value={selectedStudent?.id ?? ""} onChange={(e) => setSelectedStudentId(e.target.value)}>
-                    {students.map((student) => <option key={student.id} value={student.id}>{student.name} · Room {student.room}</option>)}
-                  </select>
-                  <StudentTable students={selectedStudent ? [selectedStudent] : []} />
-                  <button className="primary-button" onClick={() => setActivePage("My Fees")}>View My Fees</button>
-                </>
-              ) : <p className="empty-state">No student records are available.</p>}
-            </div>
-          </section>
-        )}
-
-        {activePage === "My Fees" && role === "Student" && (
-          <section className="page-section">
-            <div className="section-heading"><div><h2>My Fees</h2><p>Individual fee details for the selected demo resident.</p></div></div>
-            {students.length > 0 && selectedStudent ? (
-              <div className="panel fee-detail-panel">
-                <label className="student-select-label" htmlFor="fee-resident-select">Select resident</label>
-                <select id="fee-resident-select" className="student-select" value={selectedStudent.id} onChange={(e) => setSelectedStudentId(e.target.value)}>
-                  {students.map((student) => <option key={student.id} value={student.id}>{student.name} · Room {student.room}</option>)}
-                </select>
-                <div className="fee-detail-grid">
-                  <div className="fee-detail-card"><span>Student</span><strong>{selectedStudent.name}</strong></div>
-                  <div className="fee-detail-card"><span>Room Number</span><strong>{selectedStudent.room}</strong></div>
-                  <div className="fee-detail-card"><span>Monthly Fee</span><strong>₹{selectedStudent.fee.toLocaleString("en-IN")}</strong></div>
-                  <div className="fee-detail-card"><span>Amount Paid</span><strong>₹{selectedStudent.paid.toLocaleString("en-IN")}</strong></div>
-                  <div className="fee-detail-card"><span>Balance Due</span><strong>₹{Math.max(0, selectedStudent.fee - selectedStudent.paid).toLocaleString("en-IN")}</strong></div>
-                  <div className="fee-detail-card"><span>Payment Status</span><strong><StatusBadge status={getStatus(selectedStudent)} /></strong></div>
-                </div>
-                <p className="menu-note">Demo selector only. A real student login requires secure authentication and a backend.</p>
-              </div>
-            ) : <div className="panel empty-state">No student fee records available.</div>}
+            <p className="menu-note">
+              This is a demonstration website. Information is stored temporarily
+              in the browser session.
+            </p>
           </section>
         )}
 
         <footer className="main-footer">
-          MSR Women's PG <span>•</span> A Place to Stay, A Place to Belong.
+          MSR Women's PG <span>♡</span> A Place to Stay, A Place to Belong.
         </footer>
       </main>
 
@@ -746,30 +799,44 @@ function App() {
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-heading">
               <div>
-                <h2>Add New Student</h2>
+                <h2>Add New Student ✿</h2>
                 <p>Enter the resident's details below.</p>
               </div>
-              <button className="close-button" onClick={() => setShowAddForm(false)}>×</button>
+              <button
+                className="close-button"
+                onClick={() => setShowAddForm(false)}
+              >
+                ×
+              </button>
             </div>
+
             <form onSubmit={addStudent}>
               <label>Student Name</label>
               <input
                 value={newStudent.name}
-                onChange={(e) => setNewStudent({ ...newStudent, name: e.target.value })}
+                onChange={(e) =>
+                  setNewStudent({ ...newStudent, name: e.target.value })
+                }
                 placeholder="Enter student name"
                 required
               />
+
               <label>Phone Number</label>
               <input
                 value={newStudent.phone}
-                onChange={(e) => setNewStudent({ ...newStudent, phone: e.target.value })}
+                onChange={(e) =>
+                  setNewStudent({ ...newStudent, phone: e.target.value })
+                }
                 placeholder="Enter phone number"
                 required
               />
+
               <label>Available Room</label>
               <select
                 value={newStudent.room}
-                onChange={(e) => setNewStudent({ ...newStudent, room: e.target.value })}
+                onChange={(e) =>
+                  setNewStudent({ ...newStudent, room: e.target.value })
+                }
                 required
                 disabled={availableRooms.length === 0}
               >
@@ -783,20 +850,37 @@ function App() {
                   ))
                 )}
               </select>
+
               {availableRooms.length === 0 && (
                 <p className="menu-note">All rooms are currently full.</p>
               )}
+
               <label>Monthly Fee (₹)</label>
               <input
                 type="number"
                 min="0"
                 value={newStudent.fee}
-                onChange={(e) => setNewStudent({ ...newStudent, fee: e.target.value })}
+                onChange={(e) =>
+                  setNewStudent({ ...newStudent, fee: e.target.value })
+                }
                 required
               />
+
               <div className="modal-actions">
-                <button type="button" className="secondary-button" onClick={() => setShowAddForm(false)}>Cancel</button>
-                <button type="submit" className="primary-button">Add Student</button>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => setShowAddForm(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="primary-button"
+                  disabled={availableRooms.length === 0}
+                >
+                  Add Student
+                </button>
               </div>
             </form>
           </div>
@@ -819,7 +903,11 @@ function StatCard({ icon, label, value, color }) {
 }
 
 function StatusBadge({ status }) {
-  return <span className={`status-pill status-${status.toLowerCase()}`}>{status}</span>;
+  return (
+    <span className={`status-pill status-${status.toLowerCase()}`}>
+      {status}
+    </span>
+  );
 }
 
 function StudentTable({ students, compact = false, onDelete }) {
@@ -846,11 +934,27 @@ function StudentTable({ students, compact = false, onDelete }) {
               <td>₹{student.fee.toLocaleString("en-IN")}</td>
               <td>₹{student.paid.toLocaleString("en-IN")}</td>
               <td><StatusBadge status={getStatus(student)} /></td>
-              {onDelete && <td><button className="delete-button" onClick={() => onDelete(student)}>Delete</button></td>}
+              {onDelete && (
+                <td>
+                  <button
+                    className="delete-button"
+                    onClick={() => onDelete(student)}
+                  >
+                    Delete
+                  </button>
+                </td>
+              )}
             </tr>
           ))}
           {students.length === 0 && (
-            <tr><td colSpan={onDelete ? 7 : 6} className="empty-state">No students added yet.</td></tr>
+            <tr>
+              <td
+                colSpan={onDelete ? 7 : compact ? 5 : 6}
+                className="empty-state"
+              >
+                No students added yet.
+              </td>
+            </tr>
           )}
         </tbody>
       </table>
